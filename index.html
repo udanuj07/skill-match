@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skill Match</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0f26;color:#fff;max-width:720px;margin:auto;padding:24px}textarea{width:100%;box-sizing:border-box;min-height:140px;padding:10px;border-radius:8px}button{background:#22d3ee;border:0;border-radius:8px;padding:12px 24px;font-weight:700;margin-top:12px}#score{font-size:48px;color:#22d3ee}</style></head>
+<body><h1>Skill Match</h1><p>Keyword comparison only. Not a measure of ability.</p>
+<label for="r">Resume text</label><textarea id="r"></textarea>
+<label for="j">Job description</label><textarea id="j"></textarea>
+<button id="b">Compare</button>
+<div aria-live="polite"><p id="score"></p><p id="m"></p><p id="x"></p></div>
+<script>
+const SKILLS=["Python","Java","JavaScript","React","Node.js","Express","FastAPI","HTML","CSS","SQL","SQLite","PostgreSQL","Git","Docker","REST API","Postman"];
+const has=(t,s)=>new RegExp("(^|[^a-z0-9])"+s.replace(/\./g,"\\.")+"s?(?![a-z0-9])","i").test(t);
+function match(r,j){const need=SKILLS.filter(s=>has(j,s));const yes=need.filter(s=>has(r,s));return{need,yes,no:need.filter(s=>!yes.includes(s))}}
+const el=i=>document.getElementById(i);
+el("b").onclick=()=>{const r=el("r").value,j=el("j").value;el("m").textContent=el("x").textContent="";
+if(!r.trim()||!j.trim()){el("score").textContent="";el("m").textContent="Please fill in both boxes.";return}
+const o=match(r,j);if(!o.need.length){el("score").textContent="";el("m").textContent="No listed skills found in the job description.";return}
+el("score").textContent=Math.round(o.yes.length/o.need.length*100)+"%";el("m").textContent="Matched: "+(o.yes.join(", ")||"none");el("x").textContent="Missing: "+(o.no.join(", ")||"none")};
+</script></body></html>
