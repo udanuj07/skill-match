@@ -1,18 +1,41 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skill Match</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b0f26;color:#fff;max-width:720px;margin:auto;padding:24px}textarea{width:100%;box-sizing:border-box;min-height:140px;padding:10px;border-radius:8px}button{background:#22d3ee;border:0;border-radius:8px;padding:12px 24px;font-weight:700;margin-top:12px}#score{font-size:48px;color:#22d3ee}</style></head>
-<body><h1>Skill Match</h1><p>Keyword comparison only. Not a measure of ability.</p>
-<label for="r">Resume text</label><textarea id="r"></textarea>
-<label for="j">Job description</label><textarea id="j"></textarea>
-<button id="b">Compare</button>
-<div aria-live="polite"><p id="score"></p><p id="m"></p><p id="x"></p></div>
-<script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skill Match Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;color:#fff;background:radial-gradient(at top right,#4c2f99,#0b0f26 45%) fixed #0b0f26}
+main{max-width:860px;margin:auto;padding:32px 20px}h1{font-size:42px;margin:0}
+.card{background:#171c42;border:1px solid #333a75;border-radius:16px;padding:20px;margin-top:18px}
+input,textarea{width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border-radius:10px;border:1px solid #444c8f;background:#0f1433;color:#fff;font:inherit}
+textarea{min-height:130px}button{margin-top:18px;width:100%;padding:15px;border:0;border-radius:12px;font-weight:700;font-size:16px;background:linear-gradient(90deg,#22d3ee,#a78bfa);cursor:pointer}
+#score{font-size:64px;font-weight:800;color:#22d3ee}progress{width:100%;height:14px}
+span{display:inline-block;padding:6px 12px;margin:4px;border-radius:20px;background:#14532d}span.no{background:#7f1d1d}li{margin:6px 0}
+</style></head><body><main>
+<h1>Skill Match Pro</h1><p>Upload your resume and compare it with a job. Your file is read in your browser and is not uploaded.</p>
+<div class="card"><label>Resume (PDF or DOCX, up to 5 MB)<input type="file" id="file" accept=".pdf,.docx"></label><p id="status" aria-live="polite"></p><label>Resume text<textarea id="resume"></textarea></label></div>
+<div class="card"><label>Target company (optional)<input id="company"></label><label>Job description<textarea id="job"></textarea></label><button id="go">Analyze resume</button></div>
+<div class="card" id="out" hidden aria-live="polite"><h2 id="title"></h2><div id="score"></div><progress id="bar" max="100"></progress><h3>Matched skills</h3><div id="yes"></div><h3>Missing skills</h3><div id="no"></div><h3>Resume checks</h3><ul id="tips"></ul><p><small>Keyword comparison only. It does not detect AI-written text, and it does not show how any company screens resumes.</small></p></div>
+</main><script>
 const SKILLS=["Python","Java","JavaScript","React","Node.js","Express","FastAPI","HTML","CSS","SQL","SQLite","PostgreSQL","Git","Docker","REST API","Postman"];
-const has=(t,s)=>new RegExp("(^|[^a-z0-9])"+s.replace(/\./g,"\\.")+"s?(?![a-z0-9])","i").test(t);
-function match(r,j){const need=SKILLS.filter(s=>has(j,s));const yes=need.filter(s=>has(r,s));return{need,yes,no:need.filter(s=>!yes.includes(s))}}
 const el=i=>document.getElementById(i);
-el("b").onclick=()=>{const r=el("r").value,j=el("j").value;el("m").textContent=el("x").textContent="";
-if(!r.trim()||!j.trim()){el("score").textContent="";el("m").textContent="Please fill in both boxes.";return}
-const o=match(r,j);if(!o.need.length){el("score").textContent="";el("m").textContent="No listed skills found in the job description.";return}
-el("score").textContent=Math.round(o.yes.length/o.need.length*100)+"%";el("m").textContent="Matched: "+(o.yes.join(", ")||"none");el("x").textContent="Missing: "+(o.no.join(", ")||"none")};
+const has=(t,s)=>new RegExp("(^|[^a-z0-9])"+s.replace(/\./g,"\\.")+"s?(?![a-z0-9])","i").test(t);
+el("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;el("resume").value="";const say=t=>el("status").textContent=t;
+if(f.size>5242880)return say("File is larger than 5 MB.");
+try{say("Reading file...");const data=await f.arrayBuffer();let text="";
+if(/\.pdf$/i.test(f.name)){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const pdf=await pdfjsLib.getDocument({data}).promise;for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();text+=c.items.map(x=>x.str).join(" ")+"\n"}}
+else if(/\.docx$/i.test(f.name)){text=(await mammoth.extractRawText({arrayBuffer:data})).value}
+else return say("Please use PDF or DOCX. Save old .doc files as .docx.");
+el("resume").value=text.trim();say(text.trim()?"Loaded "+f.name:"No text found. This may be a scanned file.")}catch(x){say("Could not read this file.")}};
+function chips(id,list,cls){el(id).replaceChildren(...(list.length?list:["None"]).map(s=>{const n=document.createElement("span");n.textContent=s;if(list.length)n.className=cls;return n}))}
+el("go").onclick=()=>{const r=el("resume").value,j=el("job").value;
+if(!r.trim()||!j.trim()){el("status").textContent="Add both a resume and a job description.";alertBox();return}
+const need=SKILLS.filter(s=>has(j,s)),yes=need.filter(s=>has(r,s)),score=need.length?Math.round(yes.length/need.length*100):0;
+el("out").hidden=false;el("title").textContent="Result"+(el("company").value.trim()?" for "+el("company").value.trim():"");
+el("score").textContent=need.length?score+"%":"No listed skills found";el("bar").value=score;
+chips("yes",yes,"ok");chips("no",need.filter(s=>!yes.includes(s)),"no");
+const words=r.trim().split(/\s+/).length;
+const checks=[[/\S+@\S+\.\S+/.test(r),"Email address"],[/\d[\d\s-]{8,}\d/.test(r),"Phone number"],[/education/i.test(r),"Education section"],[/project/i.test(r),"Projects section"],[/skills/i.test(r),"Skills section"],[/github|linkedin/i.test(r),"GitHub or LinkedIn mention"],[words>=150&&words<=900,"Length of 150 to 900 words (yours: "+words+")"]];
+el("tips").replaceChildren(...checks.map(c=>{const n=document.createElement("li");n.textContent=(c[0]?"✅ ":"⚠️ Check: ")+c[1];return n}));
+el("out").scrollIntoView({behavior:"smooth"})};
+function alertBox(){el("status").scrollIntoView({behavior:"smooth"})}
 </script></body></html>
