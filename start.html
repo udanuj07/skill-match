@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skill Match Quick Start</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0f26;color:#fff;line-height:1.6}main{max-width:720px;margin:auto;padding:24px}a{color:#22d3ee}.card{background:#171c42;border:1px solid #333a75;border-radius:16px;padding:16px;margin-top:14px}input,select,textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border-radius:8px;border:1px solid #444c8f;background:#0f1433;color:#fff;font:inherit}textarea{min-height:120px}button{margin:12px 8px 0 0;padding:11px 20px;border:0;border-radius:10px;font-weight:700;background:linear-gradient(90deg,#22d3ee,#a78bfa);cursor:pointer}</style></head><body><main>
+<p><a href="home.html">Home</a> | <a href="index.html">Upload a file</a> | <a href="account.html">Account</a> | <a href="#help">Help</a></p><h1>Quick start</h1>
+<div class="card"><label>Target job<input id="target"></label><label>Experience level<select id="level"><option>Student or fresher</option><option>1 to 3 years</option><option>4 or more years</option></select></label><label>Country<input id="country"></label></div>
+<div class="card"><button id="sample">Try with a sample resume</button><label>Resume text<textarea id="r"></textarea></label><label>Job description<textarea id="j"></textarea></label><button id="go">Show my top 3 fixes</button></div>
+<div class="card" aria-live="polite"><h2 id="score">No result yet</h2><ol id="fixes"></ol></div>
+<div class="card" id="help"><h2>Help</h2><p>Paste your resume and a job description, then select the button. Only a fixed list of technical skills is compared.</p><p>Contact or feedback: <a href="https://github.com/udanuj07/skill-match/issues">open a GitHub issue</a>. Issues are public, so leave out personal details.</p></div>
+<div class="card"><h2>Privacy (draft)</h2><p>Text on this page and your onboarding answers are not sent to our database. The account page stores your email through Supabase and the job applications you add. The site is hosted on Vercel and loads some libraries from public CDNs.</p><h2>Terms (draft)</h2><p>This is a student learning project provided as is. Scores are keyword comparisons, not hiring decisions.</p></div>
+</main><script>
+const SKILLS=["Python","Java","JavaScript","React","Node.js","Express","FastAPI","HTML","CSS","SQL","SQLite","PostgreSQL","Git","Docker","REST API","Postman"];
+const el=i=>document.getElementById(i);
+const has=(t,s)=>new RegExp("(^|[^a-z0-9])"+s.replace(/\./g,"\\.")+"s?(?![a-z0-9])","i").test(t);
+["target","level","country"].forEach(k=>{try{const v=localStorage.getItem(k);if(v)el(k).value=v}catch(e){}el(k).onchange=()=>{try{localStorage.setItem(k,el(k).value)}catch(e){}}});
+el("sample").onclick=()=>{el("r").value="Sample resume (fictional). Skills: Python, React, HTML, CSS. Projects: a to-do web app.";el("j").value="Sample job: Python, React, Java, Docker.";el("go").click()};
+el("go").onclick=()=>{el("fixes").replaceChildren();const need=SKILLS.filter(s=>has(el("j").value,s));if(!el("r").value.trim()||!need.length){el("score").textContent="Add a resume and a job description that names a listed skill.";return}
+const miss=need.filter(s=>!has(el("r").value,s)),pct=n=>Math.round(n/need.length*100),got=need.length-miss.length;
+el("score").textContent="Score: "+pct(got)+"%"+(el("target").value?" for "+el("target").value:"");
+(miss.length?miss.slice(0,3):[]).forEach(s=>{const n=document.createElement("li");n.textContent="If you really have "+s+" experience, add it. Score effect on its own: "+pct(got)+"% to "+pct(got+1)+"%.";el("fixes").append(n)});
+if(!miss.length)el("score").textContent+=". No missing listed skills."};
+</script></body></html>
