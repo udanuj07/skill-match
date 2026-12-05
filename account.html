@@ -6,6 +6,7 @@
 button{margin:12px 8px 0 0;padding:11px 20px;border:0;border-radius:10px;font-weight:700;background:linear-gradient(90deg,#22d3ee,#a78bfa);cursor:pointer}</style></head><body><main>
 <p><a href="home.html">Home</a> | <a href="index.html">Analyzer</a> | <a href="tools.html">Compare</a></p><h1>My job tracker</h1><p id="msg" aria-live="polite"></p>
 <form id="auth" class="card"><label>Email<input id="email" type="email" required autocomplete="email"></label><label>Password (at least 8 characters)<input id="pass" type="password" minlength="8" required></label><button value="in">Log in</button><button value="up">Sign up</button></form>
+<p id="guest"><a href="tools.html">Continue as guest</a> (no account; applications stay only in this browser)</p>
 <section id="app" hidden><p id="who"></p><button id="logout">Log out</button><form id="add" class="card"><label>Company<input id="co" required></label><label>Role<input id="ro" required></label><button>Add application</button></form><div id="list"></div></section>
 </main><script>
 const db=supabase.createClient("https://nmqldozjwimbfyrzcsum.supabase.co","sb_publishable_vtdZzpOZ9vVrH8ieKaJTfg_aQL0987T");
@@ -20,5 +21,5 @@ el("list").replaceChildren(...(data.length?data.map(x=>{const d=make("div","");d
 s.onchange=()=>done(db.from("applications").update({status:s.value}).eq("id",x.id));const r=make("button","Delete");r.onclick=()=>{if(confirm("Delete this application?"))done(db.from("applications").delete().eq("id",x.id))};d.append(make("b",x.company+" - "+x.role),s,r);return d}):[make("p","No applications yet.")]))}
 async function done(q){const{error}=await q;say(error?error.message:"Saved.");load()}
 el("add").onsubmit=async e=>{e.preventDefault();await done(db.from("applications").insert({company:el("co").value.trim(),role:el("ro").value.trim()}));e.target.reset()};
-db.auth.onAuthStateChange((ev,s)=>{el("auth").hidden=!!s;el("app").hidden=!s;el("list").replaceChildren();if(s){el("who").textContent="Signed in as "+s.user.email;say("");setTimeout(load,0)}});
+db.auth.onAuthStateChange((ev,s)=>{el("auth").hidden=!!s;el("guest").hidden=!!s;el("app").hidden=!s;el("list").replaceChildren();if(s){el("who").textContent="Signed in as "+s.user.email;say("");setTimeout(load,0)}});
 </script></body></html>
